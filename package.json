@@ -1,0 +1,27 @@
+{
+  "name": "waifuweather",
+  "version": "1.0.0",
+  "description": "A feature-rich Telegram weather bot that provides current weather conditions and 5-day forecasts with animated GIFs and automated daily weather updates.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamuiRo/WaifuWeather.git"
+  },
+  "keywords": ["telegram", "weather", "bot"],
+  "author": "StarLith",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/SamuiRo/WaifuWeather/issues"
+  },
+  "homepage": "https://github.com/SamuiRo/WaifuWeather#readme",
+  "dependencies": {
+    "axios": "^1.11.0",
+    "dotenv": "^17.2.1",
+    "node-cron": "^4.2.1",
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}
