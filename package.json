@@ -1,6 +1,6 @@
 {
   "name": "waifuweather",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A feature-rich Telegram weather bot that provides current weather conditions and 5-day forecasts with animated GIFs and automated daily weather updates.",
   "main": "index.js",
   "scripts": {

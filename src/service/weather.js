@@ -99,6 +99,103 @@ class WeatherService {
     }
   }
 
+  // Новий метод для отримання погоди на весь день
+  async getDayForecast(lat, lon, units = "metric", lang = "ua") {
+    try {
+      const response = await axios.get(`${this.baseUrl}/data/2.5/forecast`, {
+        params: {
+          lat,
+          lon,
+          appid: this.apiKey,
+          units,
+          lang,
+        },
+        timeout: 10000,
+      });
+
+      const data = response.data;
+      
+      // Отримуємо поточну дату в UTC
+      const today = new Date();
+      const todayDateString = today.toISOString().split('T')[0]; // YYYY-MM-DD
+      
+      // Фільтруємо записи тільки для поточного дня
+      const todayForecasts = data.list.filter(item => {
+        const itemDate = new Date(item.dt * 1000);
+        const itemDateString = itemDate.toISOString().split('T')[0];
+        return itemDateString === todayDateString;
+      });
+
+      // Якщо немає прогнозів на сьогодні, беремо найближчі
+      const forecastsToUse = todayForecasts.length > 0 ? todayForecasts : data.list.slice(0, 8);
+      
+      // Знаходимо мін/макс температуру за день
+      const temperatures = forecastsToUse.map(item => item.main.temp);
+      const minTemp = Math.round(Math.min(...temperatures));
+      const maxTemp = Math.round(Math.max(...temperatures));
+      
+      // Беремо останній прогноз дня для визначення основних показників
+      const lastForecast = forecastsToUse[forecastsToUse.length - 1];
+      
+      // Рахуємо середню вологість та тиск
+      const avgHumidity = Math.round(
+        forecastsToUse.reduce((sum, item) => sum + item.main.humidity, 0) / forecastsToUse.length
+      );
+      const avgPressure = Math.round(
+        forecastsToUse.reduce((sum, item) => sum + item.main.pressure, 0) / forecastsToUse.length
+      );
+      
+      // Максимальна ймовірність опадів за день
+      const maxPop = Math.max(...forecastsToUse.map(item => item.pop || 0));
+
+      return {
+        location: {
+          city: data.city.name,
+          country: data.city.country,
+          coordinates: {
+            lat: data.city.coord.lat,
+            lon: data.city.coord.lon,
+          },
+        },
+        weather: {
+          main: lastForecast.weather[0].main,
+          description: lastForecast.weather[0].description,
+          icon: lastForecast.weather[0].icon,
+        },
+        temperature: {
+          current: Math.round(lastForecast.main.temp),
+          feels_like: Math.round(lastForecast.main.feels_like),
+          min: minTemp,
+          max: maxTemp,
+        },
+        humidity: avgHumidity,
+        pressure: avgPressure,
+        wind: {
+          speed: lastForecast.wind?.speed || 0,
+          direction: lastForecast.wind?.deg || 0,
+        },
+        clouds: lastForecast.clouds.all,
+        pop: Math.round(maxPop * 100), // ймовірність опадів у відсотках
+        hourlyForecasts: forecastsToUse.map(item => ({
+          time: new Date(item.dt * 1000).toLocaleTimeString('uk-UA', { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+          }),
+          temperature: Math.round(item.main.temp),
+          weather: item.weather[0].main,
+          description: item.weather[0].description,
+          pop: Math.round((item.pop || 0) * 100),
+        })),
+        timestamp: new Date().toISOString(),
+      };
+    } catch (error) {
+      if (error.response) {
+        throw new Error(`Помилка API прогнозу дня: ${error.response.status}`);
+      }
+      throw new Error(`Помилка отримання прогнозу дня: ${error.message}`);
+    }
+  }
+
   // Отримання прогнозу на 5 днів
   async getForecast(lat, lon, units = "metric", lang = "ua") {
     try {
@@ -114,6 +211,8 @@ class WeatherService {
       });
 
       const data = response.data;
+
+      console.log("Forecast data:", data);
 
       return {
         location: {

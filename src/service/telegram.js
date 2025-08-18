@@ -223,6 +223,59 @@ class TelegramWeatherBot {
     }
   }
 
+  // Новий метод для надсилання погоди на весь день
+  async sendDayForecastForCity(chatId, cityName) {
+    const message = await this.bot.sendMessage(
+      chatId,
+      "🔍 Отримую прогноз на день..."
+    );
+
+    try {
+      // Отримуємо координати міста
+      const coordinates = await weatherService.getCoordinates(cityName);
+      if (!coordinates || coordinates.length === 0) {
+        throw new Error("Місто не знайдено");
+      }
+
+      const { lat, lon } = coordinates[0];
+
+      // Отримуємо прогноз на день
+      const dayForecast = await weatherService.getDayForecast(lat, lon);
+
+      const dayForecastMessage = this.formatDayForecastMessage(dayForecast);
+      const gifPath = this.getWeatherGif(dayForecast);
+
+      // Видаляємо попереднє повідомлення
+      await this.bot.deleteMessage(chatId, message.message_id);
+
+      // Надсилаємо гіфку з текстом
+      if (gifPath) {
+        await this.bot.sendAnimation(
+          chatId,
+          gifPath,
+          {
+            caption: dayForecastMessage,
+            parse_mode: "Markdown",
+          },
+          {
+            contentType: "image/gif",
+          }
+        );
+      } else {
+        // Якщо гіфка не знайдена, надсилаємо просто текст
+        await this.bot.sendMessage(chatId, dayForecastMessage, {
+          parse_mode: "Markdown",
+        });
+      }
+    } catch (error) {
+      await this.bot.editMessageText(`⌫ Помилка: ${error.message}`, {
+        chat_id: chatId,
+        message_id: message.message_id,
+      });
+      throw error;
+    }
+  }
+
   async sendForecastForCity(chatId, cityName) {
     const message = await this.bot.sendMessage(chatId, "🔍 Отримую прогноз...");
 
@@ -284,6 +337,56 @@ ${weatherIcon} *Погода в ${location.city}, ${location.country}*
 
 📅 *Оновлено:* ${new Date(weather.timestamp).toLocaleString("uk-UA")}
     `.trim();
+  }
+
+  // Новий метод для форматування денного прогнозу
+  formatDayForecastMessage(dayForecast) {
+    const {
+      location,
+      weather: weatherData,
+      temperature,
+      humidity,
+      pressure,
+      wind,
+      clouds,
+      pop,
+      hourlyForecasts,
+    } = dayForecast;
+
+    const weatherIcon = this.getWeatherIcon(weatherData.main);
+    const windDirection = this.getWindDirection(wind.direction);
+
+    let message = `
+${weatherIcon} *Погода на день в ${location.city}, ${location.country}*
+
+🌡️ *Температура:* ${temperature.min}°C / ${temperature.max}°C
+☁️ *Опис:* ${weatherData.description}
+💧 *Вологість:* ${humidity}%
+🌪️ *Тиск:* ${pressure} гПа
+💨 *Вітер:* ${wind.speed} м/с ${windDirection}
+☁️ *Хмарність:* ${clouds}%`;
+
+    if (pop > 0) {
+      message += `\n🌧️ *Ймовірність опадів:* ${pop}%`;
+    }
+
+    // Додаємо погодинний прогноз якщо є дані
+    if (hourlyForecasts && hourlyForecasts.length > 0) {
+      message += `\n\n⏰ *Погодинний прогноз:*`;
+      hourlyForecasts.slice(0, 6).forEach((hourly) => {
+        const hourIcon = this.getWeatherIcon(hourly.weather);
+        message += `\n${hourly.time}: ${hourIcon} ${hourly.temperature}°C`;
+        if (hourly.pop > 0) {
+          message += ` (☔ ${hourly.pop}%)`;
+        }
+      });
+    }
+
+    message += `\n\n📅 *Оновлено:* ${new Date(
+      dayForecast.timestamp
+    ).toLocaleString("uk-UA")}`;
+
+    return message.trim();
   }
 
   formatForecastMessage(forecast) {
@@ -436,7 +539,8 @@ ${weatherIcon} *Погода в ${location.city}, ${location.country}*
             return;
           }
 
-          await this.sendWeatherForCity(CHANNEL_ID, DEFAULT_CITY);
+          // await this.sendWeatherForCity(CHANNEL_ID, DEFAULT_CITY);
+          await this.sendDayForecastForCity(CHANNEL_ID, DEFAULT_CITY);
           console.log("✅ Ранковий прогноз надіслано успішно");
         } catch (error) {
           console.error(
@@ -451,17 +555,17 @@ ${weatherIcon} *Погода в ${location.city}, ${location.country}*
     );
   }
 
-  // Метод для ручного надсилання у канал
+  // Метод для ручного надсилання у канал (оновлений для використання денного прогнозу)
   async sendDailyWeatherToChannel() {
     try {
       if (!CHANNEL_ID) {
         throw new Error("CHANNEL_ID не налаштовано");
       }
 
-      await this.sendWeatherForCity(CHANNEL_ID, DEFAULT_CITY);
+      await this.sendDayForecastForCity(CHANNEL_ID, DEFAULT_CITY);
       console.log("✅ Прогноз надіслано у канал");
     } catch (error) {
-      console.error("❌ Помилка при надсиланні у канал:", error.message);
+      console.error("⌫ Помилка при надсиланні у канал:", error.message);
       throw error;
     }
   }
