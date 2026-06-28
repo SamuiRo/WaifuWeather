@@ -3,6 +3,7 @@ const cron = require("node-cron");
 const path = require("path");
 const fs = require("fs");
 const weatherService = require("./weather");
+const { selectWeatherGifName } = require("../utils/weather-gif");
 
 const {
   TELEGRAM_BOT_TOKEN,
@@ -465,49 +466,7 @@ ${weatherIcon} *Погода на день в ${location.city}, ${location.count
 
   getWeatherGif(weather) {
     try {
-      const { temperature, weather: weatherData } = weather;
-      const temp = temperature.current;
-      const condition = weatherData.main;
-
-      let gifName = null;
-
-      // Визначаємо гіфку за температурою та погодними умовами
-      if (condition === "Thunderstorm") {
-        gifName = "thunderstorm.gif";
-      } else if (condition === "Rain" || condition === "Drizzle") {
-        gifName = "rain.gif";
-      } else if (condition === "Snow") {
-        gifName = "snow.gif";
-      } else if (
-        condition === "Mist" ||
-        condition === "Fog" ||
-        condition === "Haze"
-      ) {
-        gifName = "fog.gif";
-      } else if (temp >= 28) {
-        gifName = "hot.gif";
-      } else if (temp >= 20 && temp <= 27) {
-        gifName = "sunny.gif";
-      } else if (temp >= 16 && temp <= 19) {
-        gifName = "partly_cloudy.gif";
-      } else if (temp >= 0 && temp <= 10 && condition === "Snow") {
-        gifName = "snow.gif";
-      } else if (temp <= -11) {
-        gifName = "blizzard.gif";
-      } else if (condition === "Clouds") {
-        gifName = "cloudy.gif";
-      } else {
-        // За замовчуванням вибираємо гіфку залежно від температури
-        if (temp >= 20) {
-          gifName = "sunny.gif";
-        } else if (temp >= 16) {
-          gifName = "partly_cloudy.gif";
-        } else if (temp >= 0) {
-          gifName = "cloudy.gif";
-        } else {
-          gifName = "snow.gif";
-        }
-      }
+      const gifName = selectWeatherGifName(weather);
 
       // Перевіряємо чи існує файл гіфки
       const gifPath = path.join(process.cwd(), "src", "gifs", gifName);

@@ -113,7 +113,7 @@ src/gifs/
 **Examples:**
 ```
 /weather London
-/weather Київ
+/weather Kyiv
 /forecast New York
 /forecast Tokyo
 ```
@@ -136,13 +136,19 @@ src/gifs/
 
 ```
 WaifuWeather/
-├── config/
-│   └── app.config.js      # Application configuration
+├── docs/
+│   └── ARCHITECTURE.md    # Architecture and data-flow documentation
 ├── src/
+│   ├── config/
+│   │   └── app.config.js  # Application configuration
 │   ├── service/
 │   │   ├── telegram.js    # Telegram bot service
 │   │   └── weather.js     # Weather API service
+│   ├── utils/
+│   │   └── weather-gif.js # Weather-to-GIF selection policy
 │   └── gifs/              # Weather animation files
+├── test/
+│   └── weather-gif.test.js # GIF-selection tests
 ├── index.js               # Application entry point
 ├── package.json           # Dependencies and scripts
 └── .env                   # Environment variables
@@ -239,13 +245,13 @@ The modular architecture makes it easy to extend functionality:
 
 1. **Weather Service** (`src/service/weather.js`): Add new weather data sources
 2. **Telegram Service** (`src/service/telegram.js`): Add new bot commands
-3. **Configuration** (`config/app.config.js`): Add new configuration options
+3. **Configuration** (`src/config/app.config.js`): Add new configuration options
 
 ### Testing
 
 ```bash
-# Test weather service
-node -e "const weather = require('./src/service/weather'); weather.getCurrentWeather(50.4501, 30.5234).then(console.log);"
+# Run automated checks
+npm test
 
 # Test Telegram bot (requires valid token)
 npm start
